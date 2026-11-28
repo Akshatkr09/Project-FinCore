@@ -1,0 +1,11 @@
+import "./config.js";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { api } from "./routes.js";
+import { errors,requestContext } from "./http.js";
+import { env } from "./config.js";
+import { prisma } from "./db.js";
+const app=express();app.use(helmet());app.use(cors({origin:env.FRONTEND_URL,credentials:true}));app.use(express.json({limit:"256kb"}));app.use(requestContext);app.use("/api/v1",api);app.use(errors);
+const server=app.listen(env.APP_PORT,()=>console.log(`FinCore API listening on http://localhost:${env.APP_PORT}`));
+const shutdown=async()=>{server.close(async()=>{await prisma.$disconnect();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();};process.on("SIGINT",shutdown);process.on("SIGTERM",shutdown);

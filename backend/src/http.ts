@@ -1,0 +1,5 @@
+import type { Request, Response, NextFunction } from "express";
+import { randomUUID } from "node:crypto";
+export function requestContext(req:Request,res:Response,next:NextFunction){ const id=req.header("x-request-id")?.slice(0,100)||randomUUID(); res.setHeader("x-request-id",id); res.locals.requestId=id; next(); }
+export class HttpError extends Error { constructor(public status:number, message:string, public code="REQUEST_FAILED"){super(message);} }
+export function errors(err:unknown,_req:Request,res:Response,_next:NextFunction){ if(err instanceof HttpError) return res.status(err.status).json({error:{code:err.code,message:err.message},requestId:res.locals.requestId}); if(typeof err==="object"&&err!==null&&"issues" in err) return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Request validation failed"},requestId:res.locals.requestId}); console.error("Unhandled request error",{requestId:res.locals.requestId,error:err instanceof Error?err.message:"unknown"}); return res.status(500).json({error:{code:"INTERNAL_ERROR",message:"An unexpected error occurred"},requestId:res.locals.requestId}); }

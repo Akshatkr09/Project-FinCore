@@ -1,0 +1,6 @@
+import "../src/config.js";
+import { prisma } from "../src/db.js";
+import { hashPassword } from "../src/auth.js";
+import { createWallet } from "../src/ledger.js";
+async function main(){const email="demo@fincore.local";let user=await prisma.user.findUnique({where:{email}});if(!user)user=await prisma.user.create({data:{email,passwordHash:await hashPassword("DemoPassword123!"),fullName:"FinCore Demo Customer"}});let wallet=await prisma.wallet.findFirst({where:{userId:user.id}});if(!wallet){wallet=await createWallet(user.id);const account=await prisma.ledgerAccount.findUnique({where:{walletId:wallet.id}});if(account){const platform=await prisma.ledgerAccount.upsert({where:{code:"PLATFORM:OPENING:INR"},update:{},create:{code:"PLATFORM:OPENING:INR",currency:"INR"}});const tx=await prisma.ledgerTransaction.create({data:{reference:"FC-DEMO-OPENING",type:"DEMO_OPENING_BALANCE",description:"Synthetic demo opening balance"}});await prisma.ledgerEntry.createMany({data:[{transactionId:tx.id,accountId:account.id,direction:"CREDIT",amount:"10000.00",currency:"INR"},{transactionId:tx.id,accountId:platform.id,direction:"DEBIT",amount:"10000.00",currency:"INR"}]});}}console.log("Demo user:",email,"password: DemoPassword123!");}
+main().finally(()=>prisma.$disconnect());
